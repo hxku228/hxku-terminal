@@ -8,3 +8,4 @@
 
 # Maven build output
 target/
+.env

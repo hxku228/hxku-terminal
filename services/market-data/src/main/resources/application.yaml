@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: market-data
+  datasource:
+    url: ${MARKET_DATA_DB_URL:jdbc:postgresql://localhost:5433/market_data}
+    username: ${MARKET_DATA_DB_USER:market_data}
+    password: ${MARKET_DATA_DB_PASSWORD}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8080/realms/hxku-terminal}
+server:
+  port: 8082

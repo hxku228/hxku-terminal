@@ -1,0 +1,19 @@
+services:
+  market-data-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: market_data
+      POSTGRES_USER: market_data
+      POSTGRES_PASSWORD: ${MARKET_DATA_DB_PASSWORD:?Set MARKET_DATA_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - market-data-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market_data -d market_data"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  market-data-db:
