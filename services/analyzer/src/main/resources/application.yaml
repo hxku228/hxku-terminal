@@ -11,6 +11,12 @@ spring:
       group-id: analyzer-service
       auto-offset-reset: earliest
       enable-auto-commit: false
+    producer:
+      acks: all
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
     listener:
       ack-mode: record
   security:
@@ -25,3 +31,4 @@ server:
 analyzer:
   market-data-url: ${MARKET_DATA_URL:http://localhost:8082}
   kafka-enabled: ${ANALYZER_KAFKA_ENABLED:true}
+  rug-alert-threshold: ${ANALYZER_RUG_ALERT_THRESHOLD:80}

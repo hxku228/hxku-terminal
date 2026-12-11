@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,11 +27,19 @@ class AnalysisStore {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final boolean demo;
+    private final RugAlertOutbox alerts;
+    private final int rugAlertThreshold;
 
-    AnalysisStore(JdbcTemplate jdbc, ObjectMapper mapper, Environment env) {
+    AnalysisStore(JdbcTemplate jdbc, ObjectMapper mapper, Environment env, RugAlertOutbox alerts,
+                  @Value("${analyzer.rug-alert-threshold}") int rugAlertThreshold) {
+        if (rugAlertThreshold < 1 || rugAlertThreshold > 100) {
+            throw new IllegalArgumentException("Analyzer rug alert threshold must be between 1 and 100");
+        }
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.demo = env.acceptsProfiles(Profiles.of("demo"));
+        this.alerts = alerts;
+        this.rugAlertThreshold = rugAlertThreshold;
     }
 
     @Transactional
@@ -42,12 +51,20 @@ class AnalysisStore {
         }
         jdbc.update("INSERT INTO token_analysis (mint) VALUES (?) ON CONFLICT DO NOTHING", event.mint());
         // Serialize updates to the same token even if discovery and liquidity arrive in different orders.
-        jdbc.queryForObject("SELECT mint FROM token_analysis WHERE mint = ? FOR UPDATE", String.class, event.mint());
+        boolean previouslyHigh = Boolean.TRUE.equals(jdbc.queryForObject(
+            "SELECT rug_alert_active FROM token_analysis WHERE mint = ? FOR UPDATE", Boolean.class, event.mint()));
 
         if (event.liquidityChanged() && !savePoolObservation(event)) {
             return;
         }
-        jdbc.update("UPDATE token_analysis SET snapshot = ? WHERE mint = ?", encode(calculate(event.mint())), event.mint());
+        var result = calculate(event.mint());
+        var risk = result.risk();
+        boolean high = risk == null ? previouslyHigh : risk.score() >= rugAlertThreshold;
+        jdbc.update("UPDATE token_analysis SET snapshot = ?, rug_alert_active = ? WHERE mint = ?",
+            encode(result.snapshot()), high, event.mint());
+        if (risk != null && high && !previouslyHigh) {
+            alerts.enqueue(event, risk);
+        }
         log.debug("Updated analysis for mint {} after event {} (correlation {})",
             event.mint(), event.eventId(), event.correlationId());
     }
@@ -69,21 +86,23 @@ class AnalysisStore {
             """, event.mint(), event.poolAddress(), observedAt, event.liquidityUsd()) == 1;
     }
 
-    private AnalysisSnapshot calculate(String mint) {
+    private Result calculate(String mint) {
         var analyzedAt = Instant.now();
         if (!demo || !DEMO_MINT.equals(mint)) {
-            return new AnalysisSnapshot(new AnalysisSnapshot.TokenAnalysis(
-                analyzedAt, null, null, null, null, null), List.of());
+            return new Result(new AnalysisSnapshot(new AnalysisSnapshot.TokenAnalysis(
+                analyzedAt, null, null, null, null, null), List.of()), null);
         }
 
         var pools = jdbc.query("SELECT liquidity FROM pool_observations WHERE mint = ? AND address = ?",
             (row, index) -> new AnalysisSnapshot.PoolAnalysis(DEMO_POOL, row.getBigDecimal("liquidity"),
                 BigDecimal.valueOf(90), "RAYDIUM"), mint, DEMO_POOL);
         BigDecimal liquidity = pools.isEmpty() ? null : pools.get(0).liquidity();
-        return new AnalysisSnapshot(new AnalysisSnapshot.TokenAnalysis(
-            analyzedAt, RiskScoring.score(DEMO_SIGNALS, liquidity), DEMO_SIGNALS.devHoldingPercent(),
+        var risk = RiskScoring.evaluate(DEMO_SIGNALS, liquidity);
+        var snapshot = new AnalysisSnapshot(new AnalysisSnapshot.TokenAnalysis(
+            analyzedAt, risk.score(), DEMO_SIGNALS.devHoldingPercent(),
             DEMO_SIGNALS.top10HoldersPercent(), DEMO_SIGNALS.bundleHoldingPercent(),
             DEMO_SIGNALS.freezeAuthorityEnabled()), pools);
+        return new Result(snapshot, risk);
     }
 
     private String encode(AnalysisSnapshot snapshot) {
@@ -101,4 +120,6 @@ class AnalysisStore {
             throw new IllegalStateException("Cannot read token analysis", exception);
         }
     }
+
+    private record Result(AnalysisSnapshot snapshot, RiskScoring.Evaluation risk) {}
 }
