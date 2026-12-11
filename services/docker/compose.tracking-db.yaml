@@ -1,0 +1,19 @@
+services:
+  tracking-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: tracking
+      POSTGRES_USER: tracking
+      POSTGRES_PASSWORD: ${TRACKING_DB_PASSWORD:?Set TRACKING_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - tracking-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tracking", "-d", "tracking"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  tracking-db:

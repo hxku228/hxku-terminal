@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: tracking
+  datasource:
+    url: ${TRACKING_DB_URL:jdbc:postgresql://localhost:5435/tracking}
+    username: ${TRACKING_DB_USER:tracking}
+    password: ${TRACKING_DB_PASSWORD}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8080/realms/hxku-terminal}
+
+server:
+  port: 8083
