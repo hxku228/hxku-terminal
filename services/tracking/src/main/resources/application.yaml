@@ -5,6 +5,20 @@ spring:
     url: ${TRACKING_DB_URL:jdbc:postgresql://localhost:5435/tracking}
     username: ${TRACKING_DB_USER:tracking}
     password: ${TRACKING_DB_PASSWORD}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: tracking-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+    producer:
+      acks: all
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
   security:
     oauth2:
       resourceserver:

@@ -62,7 +62,7 @@ class TrackedWalletController {
         wallets.remove(userId(jwt), uuidParameter(id, "id"));
     }
 
-    private static UUID userId(Jwt jwt) {
+    static UUID userId(Jwt jwt) {
         try {
             return parseUuid(jwt.getSubject());
         } catch (IllegalArgumentException exception) {
