@@ -12,6 +12,7 @@ public class MarketDataRepository {
 
     public MarketDataRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Optional<MarketData> findToken(String mint) {
         var rows = jdbc.query("SELECT * FROM tokens WHERE mint = ?", (rs, row) ->
             new MarketData(rs.getString("mint"), rs.getObject("updated_at", OffsetDateTime.class).toInstant(),

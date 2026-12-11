@@ -20,7 +20,7 @@ class MarketDataServiceTest {
     @ValueSource(strings = {"invalid", "00000000000000000000000000000000", "11111111111111111111111111111111111", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"})
     void rejectsMalformedAddressesBeforeDatabaseAccess(String mint) {
         var repository = mock(MarketDataRepository.class);
-        var error = assertThrows(ResponseStatusException.class, () -> new MarketDataService(repository).token(mint));
+        var error = assertThrows(ResponseStatusException.class, () -> new MarketDataService(repository, mock(MarketDataCache.class)).token(mint));
         assertEquals(400, error.getStatusCode().value());
         verifyNoInteractions(repository);
     }
@@ -31,14 +31,14 @@ class MarketDataServiceTest {
         var repository = mock(MarketDataRepository.class);
         when(repository.countPools()).thenReturn(total);
         when(repository.findPools(0, size)).thenReturn(List.of());
-        assertEquals(pages, new MarketDataService(repository).pools(0, size).totalPages());
+        assertEquals(pages, new MarketDataService(repository, mock(MarketDataCache.class)).pools(0, size).totalPages());
     }
 
     @ParameterizedTest
     @CsvSource({"-1,20", "0,0", "0,101"})
     void rejectsInvalidPagination(int page, int size) {
         var repository = mock(MarketDataRepository.class);
-        assertThrows(ResponseStatusException.class, () -> new MarketDataService(repository).pools(page,size));
+        assertThrows(ResponseStatusException.class, () -> new MarketDataService(repository, mock(MarketDataCache.class)).pools(page,size));
         verifyNoInteractions(repository);
     }
 }

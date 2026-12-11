@@ -23,6 +23,7 @@ class MarketDataApiTest {
     @Autowired JdbcTemplate jdbc;
     // JWT verification is mocked here; real signature verification uses the configured issuer.
     @MockitoBean JwtDecoder decoder;
+    @MockitoBean MarketDataCache cache;
     private static final String MINT = "BSBkEGZfkitKTHVaC8VvCJ37Fj5r7XjssBeesic6mjwZ";
 
     @Test

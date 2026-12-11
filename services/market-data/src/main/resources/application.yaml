@@ -1,6 +1,12 @@
 spring:
   application:
     name: market-data
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 300ms
+      timeout: 300ms
   datasource:
     url: ${MARKET_DATA_DB_URL:jdbc:postgresql://localhost:5433/market_data}
     username: ${MARKET_DATA_DB_USER:market_data}
@@ -12,3 +18,11 @@ spring:
           issuer-uri: ${JWT_ISSUER_URI:http://localhost:8080/realms/hxku-terminal}
 server:
   port: 8082
+
+market-data:
+  cache:
+    ttl: 10s
+management:
+  health:
+    redis:
+      enabled: false
