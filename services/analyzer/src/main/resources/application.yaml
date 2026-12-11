@@ -1,6 +1,27 @@
 spring:
   application:
     name: analyzer
+  datasource:
+    url: ${ANALYZER_DB_URL:jdbc:postgresql://localhost:5434/analyzer}
+    username: ${ANALYZER_DB_USER:analyzer}
+    password: ${ANALYZER_DB_PASSWORD}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: analyzer-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    listener:
+      ack-mode: record
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8080/realms/hxku-terminal}
 
 server:
   port: 8081
+
+analyzer:
+  market-data-url: ${MARKET_DATA_URL:http://localhost:8082}
+  kafka-enabled: ${ANALYZER_KAFKA_ENABLED:true}
