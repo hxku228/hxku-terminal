@@ -3,18 +3,12 @@
 import json
 import os
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
-import subprocess
 import time
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
-ROOT = Path(__file__).resolve().parents[1]
-DOCKER = ROOT / "services/docker"
-TRACKING = os.getenv("TRACKING_URL", "http://localhost:8083")
-TRADING = os.getenv("TRADING_URL", "http://localhost:8084")
-PORTFOLIO = os.getenv("PORTFOLIO_URL", "http://localhost:8085")
+GATEWAY = os.getenv("GATEWAY_URL", "http://localhost:8086").rstrip("/")
 MINTS = {
     "success": "BSBkEGZfkitKTHVaC8VvCJ37Fj5r7XjssBeesic6mjwZ",
     "failed": "Fjyq3ffGsQjb3YEvdPjQAZiCGCh1hYftWvhReL9f9BzT",
@@ -60,7 +54,7 @@ def wait(check, description, timeout=45):
 
 def use_wallet(case):
     key = str(uuid4())
-    response = request(TRACKING + "/api/v1/tracking/wallets", "POST", {
+    response = request(GATEWAY + "/api/v1/tracking/wallets", "POST", {
         "walletAddress": WALLETS[case], "label": f"Demo {case}", "notificationsEnabled": True,
     }, {"Idempotency-Key": key}, expected=201)
     return response["id"]
@@ -71,21 +65,21 @@ def trigger(case, wallet_id, instruction=0, signature=None):
     signature = signature or "".join(str(byte % 9 + 1) for byte in uuid4().bytes * 5)
     swap = {"trackedWalletId": wallet_id, "mint": MINTS[case],
             "signature": signature, "instructionIndex": instruction}
-    result = request(TRACKING + "/internal/demo/swaps", "POST", swap, expected=202)
-    assert request(TRACKING + "/internal/demo/swaps", "POST", swap, expected=202) == result
+    result = request(GATEWAY + "/api/v1/demo/swaps", "POST", swap, expected=202)
+    assert request(GATEWAY + "/api/v1/demo/swaps", "POST", swap, expected=202) == result
     return result
 
 
 def saga(intent):
-    return request(TRACKING + f"/internal/demo/sagas/{intent}")
+    return request(GATEWAY + f"/api/v1/demo/sagas/{intent}")
 
 
 def order(intent):
-    return request(TRADING + f"/internal/demo/orders/{intent}")
+    return request(GATEWAY + f"/api/v1/demo/orders/{intent}")
 
 
 def positions(wallet):
-    return request(PORTFOLIO + f"/api/v1/positions?walletId={wallet}")["content"]
+    return request(GATEWAY + f"/api/v1/positions?walletId={wallet}")["content"]
 
 
 def watch_saga(intent, *fields):
@@ -96,23 +90,10 @@ def watch_saga(intent, *fields):
 
 
 def publish_price(mint, price, age=0):
-    now = datetime.now(timezone.utc)
-    envelope = {
-        "eventId": str(uuid4()), "eventType": "md.price.tick", "schemaVersion": 1,
-        "occurredAt": now.isoformat(), "correlationId": str(uuid4()),
-        "payload": {"mint": mint, "priceUsd": price, "observedAt": (now - timedelta(seconds=age)).isoformat()},
-    }
-    compose = ["docker", "compose"]
-    env_file = DOCKER / ".env"
-    if env_file.exists():
-        compose += ["--env-file", str(env_file)]
-    if os.getenv("DEMO_COMPOSE_PROJECT"):
-        compose += ["-p", os.environ["DEMO_COMPOSE_PROJECT"]]
-    compose += ["-f", str(DOCKER / "compose.market-data.yaml"), "exec", "-T", "kafka",
-                "/opt/kafka/bin/kafka-console-producer.sh", "--bootstrap-server", "kafka:29092",
-                "--topic", "md.price.tick", "--property", "parse.key=true"]
-    subprocess.run(compose, input=f"{mint}\t{json.dumps(envelope)}\n",
-                   text=True, check=True, timeout=20, cwd=DOCKER)
+    observed = datetime.now(timezone.utc) - timedelta(seconds=age)
+    request(GATEWAY + "/api/v1/demo/prices", "POST", {
+        "mint": mint, "priceUsd": price, "observedAt": observed.isoformat(),
+    }, expected=202)
 
 
 def main():
@@ -161,7 +142,7 @@ def main():
         print("RPC timeout kept the reserve until final failure. A new purchase could then reserve it.", flush=True)
     finally:
         for wallet in wallets.values():
-            request(TRACKING + f"/api/v1/tracking/wallets/{wallet}", "DELETE", expected=204)
+            request(GATEWAY + f"/api/v1/tracking/wallets/{wallet}", "DELETE", expected=204)
 
 
 if __name__ == "__main__":

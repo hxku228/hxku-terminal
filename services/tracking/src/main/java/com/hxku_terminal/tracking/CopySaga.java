@@ -254,6 +254,19 @@ class CopySaga {
             .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Намерение не найдено"));
     }
 
+    @Transactional
+    public void demoPrice(UUID user, String mint, BigDecimal priceUsd, Instant observedAt) {
+        boolean ownsPosition = Boolean.TRUE.equals(jdbc.queryForObject("""
+            SELECT EXISTS (SELECT 1 FROM copied_positions WHERE user_id = ? AND mint = ?)
+            """, Boolean.class, user, mint));
+        if (!ownsPosition) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Демо-позиция для этого токена не найдена");
+        }
+        var payload = events.body().put("mint", mint).put("priceUsd", priceUsd)
+            .put("observedAt", observedAt.toString());
+        events.enqueue("md.price.tick", mint, UUID.randomUUID(), payload);
+    }
+
     private static OffsetDateTime sqlTime(Instant instant) {
         return instant.atOffset(ZoneOffset.UTC);
     }

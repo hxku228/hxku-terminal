@@ -1,5 +1,7 @@
 package com.hxku_terminal.tracking;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -35,5 +37,17 @@ class CopyDemoController {
         return saga.status(TrackedWalletController.userId(jwt), intentId);
     }
 
+    @PostMapping("/prices")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void price(@AuthenticationPrincipal Jwt jwt, @RequestBody Price price) {
+        if (!SolanaAddress.isValid(price.mint()) || price.priceUsd() == null || price.priceUsd().signum() <= 0
+                || price.priceUsd().scale() > 18 || price.priceUsd().precision() - (long) price.priceUsd().scale() > 20
+                || price.observedAt() == null || price.observedAt().isAfter(Instant.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Некорректное наблюдение цены");
+        }
+        saga.demoPrice(TrackedWalletController.userId(jwt), price.mint(), price.priceUsd(), price.observedAt());
+    }
+
     private record Swap(UUID trackedWalletId, String mint, String signature, Integer instructionIndex) {}
+    private record Price(String mint, BigDecimal priceUsd, Instant observedAt) {}
 }

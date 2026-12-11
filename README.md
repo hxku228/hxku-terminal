@@ -297,3 +297,9 @@ Delivery Status — статус доставки уведомления (sent, 
 | `trading-service` | [trading.openapi.yaml](api/trading.openapi.yaml) | [trading.asyncapi.yaml](api/trading.asyncapi.yaml) |
 | `portfolio-service` | [portfolio.openapi.yaml](api/portfolio.openapi.yaml) | [portfolio.asyncapi.yaml](api/portfolio.asyncapi.yaml) |
 | `notification-service` | [notification.openapi.yaml](api/notification.openapi.yaml) | [notification.asyncapi.yaml](api/notification.asyncapi.yaml) |
+
+## Локальная демонстрация
+
+[Запуск сценариев автопокупки через Gateway](docs/demo-scenarios.md): успешная
+покупка с закрытием по тейк-профиту, окончательный отказ и таймаут RPC с
+удержанием резерва.
