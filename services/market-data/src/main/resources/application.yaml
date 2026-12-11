@@ -1,6 +1,14 @@
 spring:
   application:
     name: market-data
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
   data:
     redis:
       host: ${REDIS_HOST:localhost}

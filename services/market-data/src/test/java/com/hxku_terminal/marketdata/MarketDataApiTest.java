@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.mockito.Mockito.*;
 
 @SpringBootTest(properties = {
+    "market-data.outbox.enabled=false",
     "spring.datasource.url=${TEST_DB_URL:jdbc:h2:mem:marketdata;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}",
     "spring.datasource.username=${TEST_DB_USER:sa}", "spring.datasource.password=${TEST_DB_PASSWORD:}"
 })
