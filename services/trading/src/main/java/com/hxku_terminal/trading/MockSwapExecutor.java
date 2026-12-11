@@ -18,19 +18,18 @@ import org.springframework.stereotype.Component;
 class MockSwapExecutor {
     private static final String FAILED_MINT = "Fjyq3ffGsQjb3YEvdPjQAZiCGCh1hYftWvhReL9f9BzT";
     private static final String DELAYED_MINT = "8P5BGPTwLDJC55Tua37C7yQiVM6WVXJw3LDetTjeAaxa";
-    private static final BigDecimal BALANCE_SOL = BigDecimal.ONE;
     static final long NETWORK_FEE = 105000;
     static final int DECIMALS = 6;
     static final BigDecimal SOL_PRICE = new BigDecimal("150");
     static final BigDecimal BUY_PRICE = new BigDecimal("0.15");
 
-    String rejection(JsonNode command) {
+    String rejection(JsonNode command, BigDecimal balance) {
         if (command.path("maxPriorityFeeLamports").asLong(-1) < 100000) {
             return "PRIORITY_FEE_LIMIT_EXCEEDED";
         }
-        if ("BUY".equals(text(command, "side")) &&
-                command.path("buyAmountSol").decimalValue().add(BigDecimal.valueOf(NETWORK_FEE, 9))
-                    .compareTo(BALANCE_SOL) > 0) {
+        BigDecimal principal = "BUY".equals(text(command, "side"))
+            ? command.path("buyAmountSol").decimalValue() : BigDecimal.ZERO;
+        if (principal.add(BigDecimal.valueOf(NETWORK_FEE, 9)).compareTo(balance) > 0) {
             return "INSUFFICIENT_BALANCE";
         }
         return null;
@@ -50,8 +49,16 @@ class MockSwapExecutor {
 
     String signature(UUID orderId) {
         // Deterministic base58 string for the mock, generated without Solana keys.
+        return mockIdentifier("SHA-512", orderId);
+    }
+
+    String address(UUID walletId) {
+        return mockIdentifier("SHA-256", walletId);
+    }
+
+    private static String mockIdentifier(String algorithm, UUID id) {
         try {
-            byte[] bytes = MessageDigest.getInstance("SHA-512").digest(orderId.toString().getBytes(StandardCharsets.UTF_8));
+            byte[] bytes = MessageDigest.getInstance(algorithm).digest(id.toString().getBytes(StandardCharsets.UTF_8));
             return base58(bytes);
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException(exception);

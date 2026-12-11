@@ -20,7 +20,7 @@ class RedisCacheIntegrationTest {
         String mint = UUID.randomUUID().toString();
         try {
             var cache = new MarketDataCache(redis, new ObjectMapper().registerModule(new JavaTimeModule()), Duration.ofMillis(500));
-            var token = new MarketData(mint, Instant.now(), null, null, null, null, List.of("meme"));
+            var token = new MarketData(mint, Instant.now(), null, null, null, null, List.of("meme"), "MEME");
             cache.put(token);
             assertEquals(token, cache.get(mint).orElseThrow());
             long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();

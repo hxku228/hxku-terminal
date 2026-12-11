@@ -13,6 +13,7 @@ class GatewayRoutes {
     @Bean
     RouterFunction<ServerResponse> trackingRoutes(UpstreamServices services) {
         String wallets = "/api/v1/tracking/wallets";
+        String calls = "/api/v1/tracking/calls";
         var tracking = http(services.tracking());
         return route("tracking")
             .GET(wallets, tracking)
@@ -20,6 +21,9 @@ class GatewayRoutes {
             .GET(wallets + "/{id}", tracking)
             .PATCH(wallets + "/{id}", tracking)
             .DELETE(wallets + "/{id}", tracking)
+            .GET(calls, tracking)
+            .POST(calls, tracking)
+            .DELETE(calls + "/{id}", tracking)
             .build();
     }
 

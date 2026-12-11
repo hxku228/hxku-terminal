@@ -60,6 +60,12 @@ def use_wallet(case):
     return response["id"]
 
 
+def bind_trading_wallet(tracked_id):
+    wallet = request(GATEWAY + "/api/v1/demo/trading-wallets", "POST", expected=201)
+    request(GATEWAY + f"/api/v1/demo/wallets/{tracked_id}/copy-wallet", "PUT",
+            {"tradingWalletId": wallet["walletId"]}, expected=204)
+
+
 def trigger(case, wallet_id, instruction=0, signature=None):
     # "1" through "9" are valid base58 characters.
     signature = signature or "".join(str(byte % 9 + 1) for byte in uuid4().bytes * 5)
@@ -101,6 +107,7 @@ def main():
     try:
         for case in MINTS:
             wallets[case] = use_wallet(case)
+            bind_trading_wallet(wallets[case])
         bought = trigger("success", wallets["success"])
         intent = bought["intentId"]
         account = bought["tradingWalletId"]

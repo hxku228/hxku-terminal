@@ -15,9 +15,25 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/internal/demo")
 class CopyDemoController {
     private final CopySaga saga;
+    private final TrackedWalletService trackedWallets;
+    private final TrackingClients clients;
 
-    CopyDemoController(CopySaga saga) {
+    CopyDemoController(CopySaga saga, TrackedWalletService trackedWallets, TrackingClients clients) {
         this.saga = saga;
+        this.trackedWallets = trackedWallets;
+        this.clients = clients;
+    }
+
+    @PutMapping("/wallets/{id}/copy-wallet")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void bind(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestBody TradingWallet wallet) {
+        UUID user = TrackedWalletController.userId(jwt);
+        if (wallet.tradingWalletId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Укажите tradingWalletId");
+        }
+        trackedWallets.get(user, id);
+        clients.checkTradingWallet(wallet.tradingWalletId(), user);
+        saga.bindTradingWallet(user, id, wallet.tradingWalletId());
     }
 
     @PostMapping("/swaps")
@@ -50,4 +66,5 @@ class CopyDemoController {
 
     private record Swap(UUID trackedWalletId, String mint, String signature, Integer instructionIndex) {}
     private record Price(String mint, BigDecimal priceUsd, Instant observedAt) {}
+    private record TradingWallet(UUID tradingWalletId) {}
 }

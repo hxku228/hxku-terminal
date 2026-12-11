@@ -29,6 +29,7 @@ public class DemoDataConfiguration {
                 INSERT INTO tokens (mint, updated_at, price, liquidity, volume24h, market_cap)
                 VALUES (?, ?, ?, ?, 150000, 123400) ON CONFLICT (mint) DO NOTHING
                 """, MINT, observedAt, price, liquidity);
+            jdbc.update("UPDATE tokens SET symbol = 'MEME' WHERE mint = ? AND symbol IS NULL", MINT);
             jdbc.update("""
                 INSERT INTO token_tags (mint, tag) VALUES (?, 'meme')
                 ON CONFLICT (mint, tag) DO NOTHING

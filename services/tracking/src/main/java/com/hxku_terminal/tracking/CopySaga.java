@@ -45,12 +45,12 @@ class CopySaga {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Отслеживаемый кошелёк не найден");
         }
 
-        jdbc.update("""
-            INSERT INTO copy_budgets (tracked_wallet_id, trading_wallet_id, budget_sol)
-            VALUES (?, ?, ?) ON CONFLICT DO NOTHING
-            """, wallet, UUID.randomUUID(), BUDGET);
-        UUID tradingWallet = jdbc.queryForObject(
-            "SELECT trading_wallet_id FROM copy_budgets WHERE tracked_wallet_id = ? FOR UPDATE", UUID.class, wallet);
+        var linked = jdbc.query("SELECT trading_wallet_id FROM copy_budgets WHERE tracked_wallet_id = ? FOR UPDATE",
+            (row, index) -> row.getObject(1, UUID.class), wallet);
+        if (linked.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Для автопокупки сначала привяжите торговый кошелёк");
+        }
+        UUID tradingWallet = linked.get(0);
 
         var previous = jdbc.query("""
             SELECT id, intent_id, mint FROM source_swaps
@@ -89,6 +89,26 @@ class CopySaga {
             events.enqueue("tracking.copy.order.requested", tradingWallet + ":" + mint, correlation, body);
         }
         return new TriggerResult(activity, intent, tradingWallet);
+    }
+
+    @Transactional
+    public void bindTradingWallet(UUID user, UUID trackedWallet, UUID tradingWallet) {
+        var owned = jdbc.query("""
+            SELECT id FROM tracked_wallets WHERE id = ? AND user_id = ? AND active = TRUE FOR UPDATE
+            """, (row, index) -> row.getObject(1, UUID.class), trackedWallet, user);
+        if (owned.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Отслеживаемый кошелёк не найден");
+        }
+        jdbc.update("""
+            INSERT INTO copy_budgets (tracked_wallet_id, trading_wallet_id, budget_sol)
+            VALUES (?, ?, ?) ON CONFLICT DO NOTHING
+            """, trackedWallet, tradingWallet, BUDGET);
+        boolean linked = Boolean.TRUE.equals(jdbc.queryForObject("""
+            SELECT EXISTS (SELECT 1 FROM copy_budgets WHERE tracked_wallet_id = ? AND trading_wallet_id = ?)
+            """, Boolean.class, trackedWallet, tradingWallet));
+        if (!linked) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Демо-привязка конфликтует с существующей");
+        }
     }
 
     private UUID reserve(UUID user, UUID wallet, String mint) {

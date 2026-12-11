@@ -31,12 +31,13 @@ class MarketDataApiTest {
     void publicAndInternalEndpointsReturnStoredDataIncludingNulls() throws Exception {
         jdbc.update("DELETE FROM token_tags");
         jdbc.update("DELETE FROM tokens");
-        jdbc.update("INSERT INTO tokens VALUES (?, CURRENT_TIMESTAMP, ?, NULL, NULL, NULL)", MINT, 0.25);
+        jdbc.update("INSERT INTO tokens (mint, updated_at, price, symbol) VALUES (?, CURRENT_TIMESTAMP, ?, 'MEME')", MINT, 0.25);
         jdbc.update("INSERT INTO token_tags VALUES (?, ?)", MINT, "meme");
         for (String path : new String[]{"/api/v1/token/", "/internal/v1/tokens/"}) {
             mvc.perform(get(path + MINT).with(jwt())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.mint").value(MINT)).andExpect(jsonPath("$.price").value(0.25))
                 .andExpect(jsonPath("$.tags[0]").value("meme"))
+                .andExpect(jsonPath("$.symbol").value("MEME"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("\"liquidity\":null")));
         }
     }

@@ -17,12 +17,12 @@ public class MarketDataRepository {
         var rows = jdbc.query("SELECT * FROM tokens WHERE mint = ?", (rs, row) ->
             new MarketData(rs.getString("mint"), rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
                 rs.getBigDecimal("price"), rs.getBigDecimal("liquidity"), rs.getBigDecimal("volume24h"),
-                rs.getBigDecimal("market_cap"), List.of()), mint);
+                rs.getBigDecimal("market_cap"), List.of(), rs.getString("symbol")), mint);
         if (rows.isEmpty()) return Optional.empty();
         var token = rows.get(0);
         var tags = jdbc.queryForList("SELECT tag FROM token_tags WHERE mint = ? ORDER BY tag", String.class, mint);
         return Optional.of(new MarketData(token.mint(), token.updatedAt(), token.price(),
-                token.liquidity(), token.volume24h(), token.marketCap(), tags));
+                token.liquidity(), token.volume24h(), token.marketCap(), tags, token.symbol()));
     }
 
     public long countPools() {

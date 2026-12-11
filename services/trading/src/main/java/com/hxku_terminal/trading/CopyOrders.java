@@ -29,12 +29,15 @@ class CopyOrders {
     private final JdbcTemplate jdbc;
     private final SagaEvents events;
     private final MockSwapExecutor executor;
+    private final DemoWallets wallets;
     private final TransactionTemplate transaction;
 
-    CopyOrders(JdbcTemplate jdbc, SagaEvents events, MockSwapExecutor executor, TransactionTemplate transaction) {
+    CopyOrders(JdbcTemplate jdbc, SagaEvents events, MockSwapExecutor executor, DemoWallets wallets,
+               TransactionTemplate transaction) {
         this.jdbc = jdbc;
         this.events = events;
         this.executor = executor;
+        this.wallets = wallets;
         this.transaction = transaction;
     }
 
@@ -46,7 +49,9 @@ class CopyOrders {
         validate(command, record.key());
         UUID intent = id(command, "intentId");
         UUID order = UUID.randomUUID();
-        String rejection = executor.rejection(command);
+        var wallet = wallets.find(id(command, "tradingWalletId"), id(command, "userId"));
+        String rejection = wallet.isEmpty() || !wallet.get().canTrade()
+            ? "WALLET_NOT_READY" : executor.rejection(command, wallet.get().balanceSol());
         String signature = rejection == null ? executor.signature(order) : null;
         var confirmAfter = Instant.now().plus(executor.confirmationDelay(command)).atOffset(ZoneOffset.UTC);
         int inserted = jdbc.update("""

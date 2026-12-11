@@ -70,7 +70,7 @@ class TrackedWalletController {
         }
     }
 
-    private static UUID uuidParameter(String value, String name) {
+    static UUID uuidParameter(String value, String name) {
         try {
             return parseUuid(value);
         } catch (IllegalArgumentException exception) {

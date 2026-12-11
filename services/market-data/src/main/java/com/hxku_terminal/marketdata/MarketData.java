@@ -6,4 +6,4 @@ import java.util.List;
 
 public record MarketData(String mint, Instant updatedAt, BigDecimal price,
                          BigDecimal liquidity, BigDecimal volume24h,
-                         BigDecimal marketCap, List<String> tags) {}
+                         BigDecimal marketCap, List<String> tags, String symbol) {}

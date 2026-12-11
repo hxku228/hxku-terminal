@@ -19,7 +19,7 @@ class MarketDataCacheTest {
     private final MarketDataCache cache = new MarketDataCache(redis, mapper, Duration.ofSeconds(10));
     private final String mint = "11111111111111111111111111111111";
     private final MarketData token = new MarketData(mint, Instant.parse("2026-11-11T12:00:00Z"),
-        new BigDecimal("0.00001234"), null, null, null, List.of("meme"));
+        new BigDecimal("0.00001234"), null, null, null, List.of("meme"), "MEME");
 
     MarketDataCacheTest() { when(redis.opsForValue()).thenReturn(values); }
 

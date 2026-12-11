@@ -14,6 +14,22 @@ import org.springframework.web.servlet.function.ServerResponse;
 @Profile("demo")
 class DemoRoutes {
     @Bean
+    RouterFunction<ServerResponse> demoTradingWallet(UpstreamServices services) {
+        return route("demo-trading-wallet")
+            .POST("/api/v1/demo/trading-wallets", http(services.trading()))
+            .before(setPath("/internal/demo/trading-wallets"))
+            .build();
+    }
+
+    @Bean
+    RouterFunction<ServerResponse> demoCopyWallet(UpstreamServices services) {
+        return route("demo-copy-wallet")
+            .PUT("/api/v1/demo/wallets/{id}/copy-wallet", http(services.tracking()))
+            .before(setPath("/internal/demo/wallets/{id}/copy-wallet"))
+            .build();
+    }
+
+    @Bean
     RouterFunction<ServerResponse> demoSwap(UpstreamServices services) {
         return route("demo-swap")
             .POST("/api/v1/demo/swaps", http(services.tracking()))
