@@ -707,6 +707,7 @@ components:
             format: uuid
           tokenSymbol:
             type: string
+            description: Тикер на момент публикации. При отсутствии тикера возвращается UNKNOWN.
           priceUsdAtPublication:
             type:
             - number

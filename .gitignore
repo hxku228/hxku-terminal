@@ -8,3 +8,5 @@
 
 # Maven build output
 target/
+.env
+__pycache__/

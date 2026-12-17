@@ -1,6 +1,16 @@
+include:
+  - compose.analyzer-db.yaml
+
 services:
   analyzer:
     image: hxku/analyzer:0.0.1-SNAPSHOT
     pull_policy: never
+    depends_on:
+      analyzer-db:
+        condition: service_healthy
+    environment:
+      ANALYZER_DB_URL: jdbc:postgresql://analyzer-db:5432/analyzer
+      ANALYZER_DB_PASSWORD: ${ANALYZER_DB_PASSWORD:?Set ANALYZER_DB_PASSWORD}
+      ANALYZER_KAFKA_ENABLED: "false"
     ports:
       - "127.0.0.1:8081:8081"

@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: gateway
+  mvc:
+    problemdetails:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8080/realms/hxku-terminal}
+
+server:
+  address: ${GATEWAY_BIND_ADDRESS:127.0.0.1}
+  port: ${GATEWAY_PORT:8086}
+
+gateway:
+  upstream:
+    market-data: ${MARKET_DATA_URL:http://localhost:8082}
+    analyzer: ${ANALYZER_URL:http://localhost:8081}
+    tracking: ${TRACKING_URL:http://localhost:8083}
+    trading: ${TRADING_URL:http://localhost:8084}
+    portfolio: ${PORTFOLIO_URL:http://localhost:8085}

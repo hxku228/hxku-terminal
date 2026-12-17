@@ -297,3 +297,62 @@ Delivery Status — статус доставки уведомления (sent, 
 | `trading-service` | [trading.openapi.yaml](api/trading.openapi.yaml) | [trading.asyncapi.yaml](api/trading.asyncapi.yaml) |
 | `portfolio-service` | [portfolio.openapi.yaml](api/portfolio.openapi.yaml) | [portfolio.asyncapi.yaml](api/portfolio.asyncapi.yaml) |
 | `notification-service` | [notification.openapi.yaml](api/notification.openapi.yaml) | [notification.asyncapi.yaml](api/notification.asyncapi.yaml) |
+
+## Реализация лабораторной №4
+
+Сервисы написаны на Java 17 и Spring Boot. Spring MVC обрабатывает REST,
+Spring Kafka — события, Flyway применяет миграции при запуске. У каждого из
+пяти бизнес-сервисов своя PostgreSQL. Gateway на Spring Cloud Gateway MVC
+принимает клиентские запросы и передаёт их сервисам.
+
+| Сервис | Что реализовано |
+| --- | --- |
+| Market Data | Чтение токенов и пулов, Redis-кэш и публикация рыночных событий через outbox |
+| Analyzer | Обработка событий токенов и ликвидности, расчёт риска и выдача анализа с данными Market Data |
+| Tracking | Отслеживаемые кошельки, лента колов, резерв бюджета автопокупки и закрытие позиции по SL/TP |
+| Trading | Проверка торгового кошелька и обработка команд автопокупки с демо-исполнением |
+| Portfolio | Учёт исполнения и комиссий, позиции и события об их открытии и закрытии |
+
+Между сервисами работают реальные HTTP, Kafka и PostgreSQL. В демо тестовые
+данные заменяют рыночные источники и Helius. Trading имитирует баланс,
+подпись, комиссии и ответы Solana RPC. Настройки автопокупки фиксированы.
+Публичное API ручных ордеров, сводка портфеля, история сделок и Notification
+пока описаны контрактами.
+
+Для полной локальной проверки нужны Python 3, OpenSSL, JDK 17+ и запущенный
+Docker с Compose. Из корня репозитория запусти команду.
+
+```bash
+python3 scripts/check-lab4.py
+```
+
+Скрипт собирает сервисы через Maven Wrapper, поднимает временный стенд и
+проверяет вызовы через Gateway. Он использует временный подписывающий ключ
+и тестовый issuer JWT, поэтому для этого запуска отдельный Keycloak не нужен.
+Проверяются три REST-связи, покупка с закрытием по тейк-профиту, освобождение
+резерва при отказе и удержание резерва при неопределённом результате RPC.
+[Сценарии и ручной запуск из IDEA](docs/demo-scenarios.md).
+
+Для показа в Postman достаточно Docker Desktop. Из корня репозитория запусти
+стенд, затем получи тестовый JWT.
+
+```bash
+docker compose up -d --wait
+docker compose exec -T demo-issuer python3 /app/lab4_auth.py token
+```
+
+Вставь JWT в `accessToken` [коллекции Postman](postman/hxku-terminal.lab4.postman_collection.json).
+Gateway доступен на `http://localhost:8086`. Стенд остаётся запущенным до
+`docker compose down`.
+
+## Лабораторная №5 CI/CD
+
+GitHub Actions запускает Maven `verify` и собирает Docker-образы для пяти
+бизнес-сервисов и Gateway. Отдельные задания проверяют OpenAPI, AsyncAPI и
+сценарии автопокупки на временном стенде. После успешных проверок push в `main`
+публикует образ Analyzer в GHCR с тегом коммита.
+
+Открой [пайплайн CI в GitHub Actions](https://github.com/hxku228/hxku-terminal/actions/workflows/ci.yaml),
+выбери прогон и проверь результаты заданий и артефакты с отчётами Maven.
+Локальные команды сборки и демонстрация падения теста описаны в
+[документации CI/CD](docs/cicd.md).

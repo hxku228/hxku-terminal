@@ -1,0 +1,19 @@
+services:
+  analyzer-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: analyzer
+      POSTGRES_USER: analyzer
+      POSTGRES_PASSWORD: ${ANALYZER_DB_PASSWORD:?Set ANALYZER_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - analyzer-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "analyzer", "-d", "analyzer"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  analyzer-db:

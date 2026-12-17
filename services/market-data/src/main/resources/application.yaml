@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: market-data
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 300ms
+      timeout: 300ms
+  datasource:
+    url: ${MARKET_DATA_DB_URL:jdbc:postgresql://localhost:5433/market_data}
+    username: ${MARKET_DATA_DB_USER:market_data}
+    password: ${MARKET_DATA_DB_PASSWORD}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:http://localhost:8080/realms/hxku-terminal}
+server:
+  port: 8082
+
+market-data:
+  cache:
+    ttl: 10s
+management:
+  health:
+    redis:
+      enabled: false

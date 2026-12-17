@@ -1,0 +1,1 @@
+ALTER TABLE tokens ADD COLUMN symbol VARCHAR(32);
